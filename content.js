@@ -3,6 +3,7 @@
   if (window.__heTranslator) return;
   window.__heTranslator = true;
 
+  const t = (k, subs) => chrome.i18n.getMessage(k, subs) || k;
   const HE = /[֐-׿]/;
   const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "TEXTAREA", "SVG", "IFRAME", "CANVAS"]);
   const ATTRS = ["placeholder", "title", "alt", "aria-label"];
@@ -65,7 +66,7 @@
     return new Promise((resolve, reject) =>
       chrome.runtime.sendMessage({ type: "translate", texts }, r => {
         if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
-        r?.ok ? resolve(r.result) : reject(new Error(r?.error || "Ошибка перевода"));
+        r?.ok ? resolve(r.result) : reject(new Error(r?.error || t("errGeneric")));
       })
     );
   }
@@ -205,15 +206,15 @@
       badge = document.createElement("div");
       badge.setAttribute("translate", "no");
       badge.style.cssText = "position:fixed;bottom:16px;right:16px;z-index:2147483647;background:#1f2937;color:#fff;font:13px system-ui;padding:8px 12px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;direction:ltr;user-select:none";
-      badge.title = "Клик — переключить оригинал/перевод (Alt+T)";
+      badge.title = t("badgeTitle");
       badge.onclick = () => showOriginal(!showingOriginal);
       document.documentElement.appendChild(badge);
     }
     const busy = done < total;
     badge.textContent = showingOriginal
-      ? "עב Оригинал — показать перевод"
-      : busy ? `⏳ Перевод… ${done}/${total}`
-      : lastError ? `⚠️ ${lastError.slice(0, 80)}` : "✓ Переведено — показать оригинал";
+      ? "עב " + t("badgeOriginal")
+      : busy ? t("badgeProgress", [String(done), String(total)])
+      : lastError ? `⚠️ ${lastError.slice(0, 80)}` : t("badgeDone");
   }
 
   // ---------- Сообщения ----------

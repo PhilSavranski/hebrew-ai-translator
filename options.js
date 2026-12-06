@@ -14,20 +14,20 @@ function showBoxes() {
   for (const f of FIELDS) $(f).addEventListener("change", () => {
     chrome.storage.local.set({ [f]: $(f).value.trim() });
     showBoxes();
-    $("msg").textContent = "Сохранено";
+    $("msg").textContent = t("msgSaved");
   });
 
   $("test").onclick = async () => {
     for (const f of FIELDS) await chrome.storage.local.set({ [f]: $(f).value.trim() });
-    $("msg").textContent = "Проверяю…";
+    $("msg").textContent = t("msgTesting");
     const probe = "שלום עולם " + Date.now() % 1000; // уникально, чтобы не попасть в кэш
     const r = await chrome.runtime.sendMessage({ type: "translate", texts: [probe] });
-    $("msg").textContent = r.ok ? `✓ Работает: «${probe}» → «${r.result[0]}»` : `✗ ${r.error}`;
+    $("msg").textContent = r.ok ? t("msgWorks", [probe, r.result[0]]) : `✗ ${r.error}`;
   };
 
   $("clearCache").onclick = async () => {
     const all = await chrome.storage.local.get(null);
     await chrome.storage.local.remove(Object.keys(all).filter(k => k.startsWith("c_")));
-    $("msg").textContent = "Кэш очищен";
+    $("msg").textContent = t("msgCacheCleared");
   };
 })();

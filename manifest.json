@@ -1,25 +1,31 @@
 {
   "manifest_version": 3,
-  "name": "Hebrew AI Translator",
-  "version": "0.1.0",
-  "description": "Перевод страниц с иврита на русский или английский с помощью ИИ (Claude, ChatGPT, Gemini).",
-  "permissions": ["storage", "activeTab", "scripting"],
+  "name": "__MSG_extName__",
+  "version": "1.0.0",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "permissions": ["storage"],
   "host_permissions": [
     "<all_urls>",
     "https://api.anthropic.com/*",
-    "https://generativelanguage.googleapis.com/*",
-    "https://api.openai.com/*"
+    "https://api.openai.com/*",
+    "https://generativelanguage.googleapis.com/*"
   ],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     { "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_idle", "all_frames": false }
   ],
-  "action": { "default_popup": "popup.html", "default_title": "Hebrew AI Translator" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "__MSG_extName__",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+  },
   "options_page": "options.html",
   "commands": {
     "toggle-original": {
       "suggested_key": { "default": "Alt+T" },
-      "description": "Переключить оригинал / перевод"
+      "description": "__MSG_cmdToggle__"
     }
   }
 }

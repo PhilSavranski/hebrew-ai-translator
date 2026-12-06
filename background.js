@@ -1,4 +1,5 @@
 // Service worker: вызовы ИИ-провайдеров + кэш переводов.
+const t = (k, subs) => chrome.i18n.getMessage(k, subs) || k;
 
 const DEFAULTS = {
   provider: "claude",
@@ -8,7 +9,7 @@ const DEFAULTS = {
   geminiModel: "gemini-2.5-flash",
   openaiKey: "",
   openaiModel: "gpt-5-mini",
-  targetLang: "ru",
+  targetLang: chrome.i18n.getUILanguage().toLowerCase().startsWith("ru") ? "ru" : "en",
   autoTranslate: true,
   siteRules: {} // host -> "always" | "never"
 };
@@ -53,7 +54,7 @@ Return only JSON: {"t": [ ...translations ]}.`;
 
 // ---------- Провайдеры ----------
 async function translateClaude(texts, s) {
-  if (!s.claudeKey) throw new Error("Не указан API-ключ Claude (настройки расширения).");
+  if (!s.claudeKey) throw new Error(t("errNoKey", ["Claude"]));
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -82,14 +83,14 @@ async function translateClaude(texts, s) {
     })
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(`Claude ${res.status}: ${data?.error?.message || "ошибка"}`);
-  if (data.stop_reason === "refusal") throw new Error("Claude отказался переводить этот фрагмент.");
+  if (!res.ok) throw new Error(`Claude ${res.status}: ${data?.error?.message || t("errGeneric")}`);
+  if (data.stop_reason === "refusal") throw new Error(t("errRefusal", ["Claude"]));
   const text = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("");
   return parseResult(text, texts.length);
 }
 
 async function translateGemini(texts, s) {
-  if (!s.geminiKey) throw new Error("Не указан API-ключ Gemini (настройки расширения).");
+  if (!s.geminiKey) throw new Error(t("errNoKey", ["Gemini"]));
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.geminiModel)}:generateContent`;
   const res = await fetch(url, {
     method: "POST",
@@ -101,13 +102,13 @@ async function translateGemini(texts, s) {
     })
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(`Gemini ${res.status}: ${data?.error?.message || "ошибка"}`);
+  if (!res.ok) throw new Error(`Gemini ${res.status}: ${data?.error?.message || t("errGeneric")}`);
   const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "";
   return parseResult(text, texts.length);
 }
 
 async function translateOpenAI(texts, s) {
-  if (!s.openaiKey) throw new Error("Не указан API-ключ OpenAI (настройки расширения).");
+  if (!s.openaiKey) throw new Error(t("errNoKey", ["OpenAI"]));
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${s.openaiKey}` },
@@ -133,9 +134,9 @@ async function translateOpenAI(texts, s) {
     })
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(`OpenAI ${res.status}: ${data?.error?.message || "ошибка"}`);
+  if (!res.ok) throw new Error(`OpenAI ${res.status}: ${data?.error?.message || t("errGeneric")}`);
   const msg = data?.choices?.[0]?.message;
-  if (msg?.refusal) throw new Error("ChatGPT отказался переводить этот фрагмент.");
+  if (msg?.refusal) throw new Error(t("errRefusal", ["ChatGPT"]));
   return parseResult(msg?.content || "", texts.length);
 }
 
@@ -143,11 +144,11 @@ function parseResult(text, n) {
   let obj;
   try { obj = JSON.parse(text); } catch {
     const m = text.match(/\{[\s\S]*\}/);
-    if (!m) throw new Error("ИИ вернул неожиданный ответ.");
+    if (!m) throw new Error(t("errBadResponse"));
     obj = JSON.parse(m[0]);
   }
   const arr = Array.isArray(obj) ? obj : obj.t;
-  if (!Array.isArray(arr) || arr.length !== n) throw new Error("ИИ вернул неверное число фрагментов.");
+  if (!Array.isArray(arr) || arr.length !== n) throw new Error(t("errCount"));
   return arr.map(String);
 }
 

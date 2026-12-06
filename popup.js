@@ -13,10 +13,10 @@ const $ = id => document.getElementById(id);
 
   const send = msg => chrome.tabs.sendMessage(tab.id, msg).catch(() => null);
   const st = await send({ type: "status" });
-  $("status").textContent = !key ? "⚠️ Укажите API-ключ в настройках"
-    : !st ? "Страница недоступна для расширения"
-    : st.active ? (st.showingOriginal ? "Показан оригинал" : `Перевод: ${st.done}/${st.total}`)
-    : st.hasHebrew ? "Найден текст на иврите" : "Иврит на странице не найден";
+  $("status").textContent = !key ? t("statusNoKey")
+    : !st ? t("statusUnavailable")
+    : st.active ? (st.showingOriginal ? t("statusOriginal") : t("statusProgress", [String(st.done), String(st.total)]))
+    : st.hasHebrew ? t("statusHebrewFound") : t("statusNoHebrew");
 
   $("translate").onclick = () => { send({ type: "start" }); window.close(); };
   $("toggle").onclick = () => { send({ type: "toggle" }); window.close(); };
