@@ -192,6 +192,7 @@
   }
 
   async function start() {
+    hidePrompt();
     if (active) { if (showingOriginal) showOriginal(false); return; }
     active = true;
     showingOriginal = false;
@@ -233,11 +234,46 @@
     return (t.match(/[א-ת]/g)?.length || 0) / letters;
   }
 
-  // ---------- Автоперевод ----------
-  chrome.runtime.sendMessage({ type: "getSettings" }, s => {
-    if (chrome.runtime.lastError || !s) return;
-    const rule = s.siteRules?.[location.hostname];
-    if (rule === "never") return;
-    if (rule === "always" || (s.autoTranslate && hebrewRatio() > 0.2)) start();
-  });
+  // ---------- Предложение перевести ----------
+  let promptBar = null;
+  function hidePrompt() { promptBar?.remove(); promptBar = null; }
+  function setRule(rule) { chrome.runtime.sendMessage({ type: "setSiteRule", host: location.hostname, rule }); }
+  function showPrompt() {
+    if (promptBar) return;
+    promptBar = document.createElement("div");
+    promptBar.setAttribute("translate", "no");
+    promptBar.setAttribute("role", "dialog");
+    promptBar.style.cssText = "position:fixed;top:12px;right:12px;z-index:2147483647;background:#1f2937;color:#fff;font:13px/1.4 system-ui,sans-serif;padding:10px 12px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.35);direction:ltr;text-align:left;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:480px";
+    const text = document.createElement("span");
+    text.textContent = t("promptText");
+    text.style.cssText = "flex-basis:100%";
+    promptBar.append(text);
+    const button = (label, primary, fn) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.style.cssText = "all:unset;cursor:pointer;padding:4px 10px;border-radius:6px;font:13px system-ui,sans-serif;" +
+        (primary ? "background:#2563eb;color:#fff" : "background:#374151;color:#e5e7eb");
+      b.onclick = () => { hidePrompt(); fn(); };
+      promptBar.append(b);
+    };
+    button(t("promptTranslate"), true, start);
+    button(t("promptAlways"), false, () => { setRule("always"); start(); });
+    button(t("promptNever"), false, () => setRule("never"));
+    button("✕", false, () => {});
+    document.documentElement.appendChild(promptBar);
+  }
+
+  // ---------- Автоматический режим ----------
+  // Срабатывает только когда скрипт зарегистрирован на всех сайтах (пользователь дал доступ),
+  // а не когда его внедрили по клику на иконку.
+  if (!window.__heOnDemand) {
+    chrome.runtime.sendMessage({ type: "getSettings" }, s => {
+      if (chrome.runtime.lastError || !s) return;
+      const rule = s.siteRules?.[location.hostname];
+      if (rule === "never") return;
+      if (rule === "always") return start();
+      if (s.mode === "manual" || hebrewRatio() <= 0.2) return;
+      s.mode === "auto" ? start() : showPrompt();
+    });
+  }
 })();

@@ -10,7 +10,7 @@ const DEFAULTS = {
   openaiKey: "",
   openaiModel: "gpt-5-mini",
   targetLang: chrome.i18n.getUILanguage().toLowerCase().startsWith("ru") ? "ru" : "en",
-  autoTranslate: true,
+  mode: "manual", // "manual" | "ask" | "auto"
   siteRules: {} // host -> "always" | "never"
 };
 
@@ -176,10 +176,50 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
   if (msg.type === "getSettings") { getSettings().then(sendResponse); return true; }
+  if (msg.type === "setSiteRule") {
+    chrome.storage.local.get("siteRules").then(({ siteRules = {} }) => {
+      if (msg.rule) siteRules[msg.host] = msg.rule; else delete siteRules[msg.host];
+      chrome.storage.local.set({ siteRules });
+    });
+  }
 });
+
+// ---------- Доступ к сайтам ----------
+// По умолчанию расширение работает только по клику (activeTab).
+// Если пользователь включил режим «предлагать» или «авто» и дал доступ ко всем сайтам,
+// content.js регистрируется динамически на всех страницах.
+const ALL_SITES = { origins: ["<all_urls>"] };
+const CS_ID = "he-translator";
+
+async function syncContentScript() {
+  const has = await chrome.permissions.contains(ALL_SITES);
+  const regs = await chrome.scripting.getRegisteredContentScripts({ ids: [CS_ID] });
+  if (has && !regs.length) {
+    await chrome.scripting.registerContentScripts([
+      { id: CS_ID, matches: ["<all_urls>"], js: ["content.js"], runAt: "document_idle" }
+    ]);
+  } else if (!has && regs.length) {
+    await chrome.scripting.unregisterContentScripts({ ids: [CS_ID] });
+  }
+  if (!has) {
+    const { mode } = await chrome.storage.local.get("mode");
+    if (mode && mode !== "manual") await chrome.storage.local.set({ mode: "manual" });
+  }
+}
+chrome.runtime.onInstalled.addListener(syncContentScript);
+chrome.runtime.onStartup.addListener(syncContentScript);
+chrome.permissions.onAdded.addListener(syncContentScript);
+chrome.permissions.onRemoved.addListener(syncContentScript);
+
+async function injectInto(tabId) {
+  await chrome.scripting.executeScript({ target: { tabId }, func: () => { window.__heOnDemand = true; } });
+  await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+}
 
 chrome.commands.onCommand.addListener(async cmd => {
   if (cmd !== "toggle-original") return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id) chrome.tabs.sendMessage(tab.id, { type: "toggle" }).catch(() => {});
+  if (!tab?.id) return;
+  try { await injectInto(tab.id); } catch { return; } // горячая клавиша даёт activeTab
+  chrome.tabs.sendMessage(tab.id, { type: "toggle" }).catch(() => {});
 });

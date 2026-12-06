@@ -53,9 +53,6 @@
   "ruleNever": {
     "message": "Never translate"
   },
-  "labelAuto": {
-    "message": "Auto-translate Hebrew pages"
-  },
   "labelProvider": {
     "message": "Provider:"
   },
@@ -139,5 +136,35 @@
   },
   "errGeneric": {
     "message": "error"
+  },
+  "labelMode": {
+    "message": "On Hebrew websites"
+  },
+  "modeManual": {
+    "message": "Translate only when I click"
+  },
+  "modeAsk": {
+    "message": "Offer to translate"
+  },
+  "modeAuto": {
+    "message": "Translate automatically"
+  },
+  "modeHint": {
+    "message": "“Offer” and “automatically” need access to all sites — your browser will ask once. Choosing “only when I click” releases that access."
+  },
+  "permDenied": {
+    "message": "Access to sites was not granted — staying in “only when I click” mode."
+  },
+  "promptText": {
+    "message": "This page looks like it's in Hebrew. Translate it?"
+  },
+  "promptTranslate": {
+    "message": "Translate"
+  },
+  "promptAlways": {
+    "message": "Always on this site"
+  },
+  "promptNever": {
+    "message": "Never on this site"
   }
 }
