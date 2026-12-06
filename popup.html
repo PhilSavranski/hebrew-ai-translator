@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+  <h1>Hebrew AI Translator</h1>
+  <p id="status" class="muted">…</p>
+  <button id="translate" class="primary">Перевести страницу</button>
+  <button id="toggle">Оригинал / Перевод</button>
+  <label>Язык перевода
+    <select id="targetLang"><option value="ru">Русский</option><option value="en">English</option></select>
+  </label>
+  <label>Этот сайт
+    <select id="siteRule">
+      <option value="">По общей настройке</option>
+      <option value="always">Всегда переводить</option>
+      <option value="never">Никогда не переводить</option>
+    </select>
+  </label>
+  <label class="row"><input type="checkbox" id="autoTranslate"> Автоперевод страниц на иврите</label>
+  <p class="muted small">Провайдер: <b id="provider"></b> · <a href="#" id="openOptions">Настройки</a></p>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Настройки — Hebrew AI Translator</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="options">
+  <h1>Hebrew AI Translator — настройки</h1>
+
+  <label>ИИ-провайдер
+    <select id="provider">
+      <option value="claude">Claude (Anthropic)</option>
+      <option value="openai">ChatGPT (OpenAI)</option>
+      <option value="gemini">Gemini (Google)</option>
+    </select>
+  </label>
+
+  <fieldset id="openaiBox">
+    <legend>ChatGPT (OpenAI)</legend>
+    <label>API-ключ <input id="openaiKey" type="password" placeholder="sk-..."></label>
+    <p class="muted small">Ключ создаётся на <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com</a>.
+      Подписка ChatGPT Plus не даёт API-доступа — нужен отдельный баланс.</p>
+    <label>Модель <input id="openaiModel" placeholder="gpt-5-mini"></label>
+  </fieldset>
+
+  <fieldset id="claudeBox">
+    <legend>Claude</legend>
+    <label>API-ключ <input id="claudeKey" type="password" placeholder="sk-ant-..."></label>
+    <p class="muted small">Ключ создаётся в <a href="https://platform.claude.com/settings/keys" target="_blank">Claude Console</a>.
+      Подписка Claude Pro/Max не даёт API-доступа — нужен отдельный баланс в Console.</p>
+    <label>Модель
+      <select id="claudeModel">
+        <option value="claude-opus-5-5">Claude Opus 5.5 — лучшее качество</option>
+        <option value="claude-sonnet-5-5">Claude Sonnet 5.5 — баланс</option>
+        <option value="claude-haiku-5-5">Claude Haiku 5.5 — быстрее и дешевле всего</option>
+      </select>
+    </label>
+  </fieldset>
+
+  <fieldset id="geminiBox">
+    <legend>Gemini</legend>
+    <label>API-ключ <input id="geminiKey" type="password" placeholder="AIza..."></label>
+    <p class="muted small">Бесплатный ключ: <a href="https://aistudio.google.com/apikey" target="_blank">Google AI Studio</a>.</p>
+    <label>Модель <input id="geminiModel" placeholder="gemini-2.5-flash"></label>
+  </fieldset>
+
+  <button id="test">Проверить ключ</button>
+  <button id="clearCache">Очистить кэш переводов</button>
+  <p id="msg" class="muted"></p>
+
+  <p class="muted small">Ключи хранятся только локально в браузере. Текст страниц отправляется напрямую выбранному провайдеру.</p>
+  <script src="options.js"></script>
+</body>
+</html>
