@@ -86,7 +86,8 @@ async function translateClaude(texts, s) {
   if (!res.ok) throw new Error(`Claude ${res.status}: ${data?.error?.message || t("errGeneric")}`);
   if (data.stop_reason === "refusal") throw new Error(t("errRefusal", ["Claude"]));
   const text = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("");
-  return parseResult(text, texts.length);
+  // output_tokens включает и токены размышлений модели — они оплачиваются как исходящие.
+  return { out: parseResult(text, texts.length), usage: { in: data.usage?.input_tokens || 0, out: data.usage?.output_tokens || 0 } };
 }
 
 async function translateGemini(texts, s) {
@@ -104,7 +105,8 @@ async function translateGemini(texts, s) {
   const data = await res.json();
   if (!res.ok) throw new Error(`Gemini ${res.status}: ${data?.error?.message || t("errGeneric")}`);
   const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "";
-  return parseResult(text, texts.length);
+  const u = data?.usageMetadata || {};
+  return { out: parseResult(text, texts.length), usage: { in: u.promptTokenCount || 0, out: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) } };
 }
 
 async function translateOpenAI(texts, s) {
@@ -137,7 +139,7 @@ async function translateOpenAI(texts, s) {
   if (!res.ok) throw new Error(`OpenAI ${res.status}: ${data?.error?.message || t("errGeneric")}`);
   const msg = data?.choices?.[0]?.message;
   if (msg?.refusal) throw new Error(t("errRefusal", ["ChatGPT"]));
-  return parseResult(msg?.content || "", texts.length);
+  return { out: parseResult(msg?.content || "", texts.length), usage: { in: data.usage?.prompt_tokens || 0, out: data.usage?.completion_tokens || 0 } };
 }
 
 function parseResult(text, n) {
@@ -152,27 +154,65 @@ function parseResult(text, n) {
   return arr.map(String);
 }
 
+// ---------- Счётчик токенов ----------
+// tokenStats = { models: { "claude · claude-opus-5-5": { in, out, requests } },
+//                day: "YYYY-MM-DD", today: { in, out }, cachedFragments, since }
+// Запросы идут параллельно, поэтому обновления выстраиваются в очередь, чтобы не терять счёт.
+let statsQueue = Promise.resolve();
+const today = () => new Date().toLocaleDateString("sv"); // YYYY-MM-DD в локальном времени
+function recordUsage(modelKey, usage, cachedFragments) {
+  statsQueue = statsQueue.then(async () => {
+    const { tokenStats: st = { models: {}, today: { in: 0, out: 0 }, cachedFragments: 0, since: Date.now() } } =
+      await chrome.storage.local.get("tokenStats");
+    if (st.day !== today()) { st.day = today(); st.today = { in: 0, out: 0 }; }
+    st.cachedFragments += cachedFragments;
+    if (usage) {
+      const m = (st.models[modelKey] ||= { in: 0, out: 0, requests: 0 });
+      m.in += usage.in; m.out += usage.out; m.requests++;
+      st.today.in += usage.in; st.today.out += usage.out;
+    }
+    await chrome.storage.local.set({ tokenStats: st });
+  }).catch(() => {});
+  return statsQueue;
+}
+
 // ---------- Главная функция ----------
 async function translateBatch(texts) {
   const s = await getSettings();
   const keys = await Promise.all(texts.map(t => hash(s.targetLang + "|" + t)));
   const cached = await cacheGetMany(keys);
   const missIdx = keys.map((k, i) => (cached[k] == null ? i : -1)).filter(i => i >= 0);
+  let usage = null;
   if (missIdx.length) {
     const fn = { claude: translateClaude, gemini: translateGemini, openai: translateOpenAI }[s.provider] || translateClaude;
-    const out = await fn(missIdx.map(i => texts[i]), s);
+    const res = await fn(missIdx.map(i => texts[i]), s);
+    usage = res.usage;
     const toCache = {};
-    missIdx.forEach((i, j) => { cached[keys[i]] = out[j]; toCache[keys[i]] = out[j]; });
+    missIdx.forEach((i, j) => { cached[keys[i]] = res.out[j]; toCache[keys[i]] = res.out[j]; });
     await cacheSetMany(toCache);
   }
-  return keys.map(k => cached[k]);
+  const provider = { claude: "claude", gemini: "gemini", openai: "openai" }[s.provider] || "claude";
+  recordUsage(`${provider} · ${s[provider + "Model"]}`, usage, keys.length - missIdx.length);
+  return { result: keys.map(k => cached[k]), tokens: usage ? usage.in + usage.out : 0 };
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === "translate") {
     translateBatch(msg.texts)
-      .then(result => sendResponse({ ok: true, result }))
+      .then(({ result, tokens }) => sendResponse({ ok: true, result, tokens }))
       .catch(e => sendResponse({ ok: false, error: String(e.message || e) }));
+    return true;
+  }
+  if (msg.type === "getTokenStats") {
+    chrome.storage.local.get("tokenStats").then(({ tokenStats }) => {
+      if (tokenStats && tokenStats.day !== today()) tokenStats.today = { in: 0, out: 0 };
+      sendResponse(tokenStats || null);
+    });
+    return true;
+  }
+  if (msg.type === "resetTokenStats") {
+    statsQueue = statsQueue.then(() => chrome.storage.local.remove("tokenStats"));
+    statsQueue.then(() => sendResponse(true));
     return true;
   }
   if (msg.type === "getSettings") { getSettings().then(sendResponse); return true; }

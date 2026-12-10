@@ -31,3 +31,41 @@ function showBoxes() {
     $("msg").textContent = t("msgCacheCleared");
   };
 })();
+
+// ---------- Статистика токенов ----------
+const fmtNum = n => n.toLocaleString(chrome.i18n.getUILanguage());
+async function renderTokens() {
+  const st = await chrome.runtime.sendMessage({ type: "getTokenStats" });
+  const body = document.querySelector("#tokenTable tbody");
+  body.textContent = "";
+  const rows = Object.entries(st?.models || {});
+  let tin = 0, tout = 0, treq = 0;
+  for (const [model, m] of rows) {
+    tin += m.in; tout += m.out; treq += m.requests;
+    const tr = document.createElement("tr");
+    for (const v of [model, fmtNum(m.in), fmtNum(m.out), fmtNum(m.requests)]) {
+      const td = document.createElement("td"); td.textContent = v; tr.append(td);
+    }
+    body.append(tr);
+  }
+  if (rows.length > 1) {
+    const tr = document.createElement("tr"); tr.className = "total";
+    for (const v of [t("tokensTotal"), fmtNum(tin), fmtNum(tout), fmtNum(treq)]) {
+      const td = document.createElement("td"); td.textContent = v; tr.append(td);
+    }
+    body.append(tr);
+  }
+  $("tokenTable").hidden = !rows.length;
+  $("tokenSummary").textContent = !st ? t("tokensEmpty") : [
+    t("tokensToday", [fmtNum(st.today.in + st.today.out)]),
+    t("tokensCached", [fmtNum(st.cachedFragments)]),
+    t("tokensSince", [new Date(st.since).toLocaleDateString(chrome.i18n.getUILanguage())])
+  ].join(" · ");
+}
+renderTokens();
+$("resetTokens").onclick = async () => {
+  await chrome.runtime.sendMessage({ type: "resetTokenStats" });
+  renderTokens();
+  $("msg").textContent = t("msgTokensReset");
+};
+chrome.storage.onChanged.addListener(ch => { if (ch.tokenStats) renderTokens(); });

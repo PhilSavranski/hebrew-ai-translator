@@ -13,3 +13,7 @@ fieldset { border: 1px solid #ddd; border-radius: 8px; margin: 12px 0; }
 .small { font-size: 12px; }
 button:disabled { opacity: .5; cursor: default; }
 [hidden] { display: none !important; }
+table.tokens { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.tokens th, table.tokens td { padding: 4px 6px; border-bottom: 1px solid #eee; text-align: right; }
+table.tokens th:first-child, table.tokens td:first-child { text-align: left; }
+table.tokens tr.total td { font-weight: 600; }

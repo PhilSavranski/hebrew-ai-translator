@@ -166,5 +166,47 @@
   },
   "promptNever": {
     "message": "Никогда для этого сайта"
+  },
+  "tokensShort": {
+    "message": "токенов: $1"
+  },
+  "tokensPage": {
+    "message": "Эта страница — токенов: $1"
+  },
+  "tokensToday": {
+    "message": "Сегодня — токенов: $1"
+  },
+  "tokensTitle": {
+    "message": "Расход токенов"
+  },
+  "tokensModel": {
+    "message": "Провайдер · модель"
+  },
+  "tokensIn": {
+    "message": "Входящие"
+  },
+  "tokensOut": {
+    "message": "Исходящие"
+  },
+  "tokensRequests": {
+    "message": "Запросы"
+  },
+  "tokensTotal": {
+    "message": "Итого"
+  },
+  "tokensCached": {
+    "message": "из кэша бесплатно — фрагментов: $1"
+  },
+  "tokensSince": {
+    "message": "с $1"
+  },
+  "tokensEmpty": {
+    "message": "Переводов пока не было."
+  },
+  "btnResetTokens": {
+    "message": "Сбросить счётчик"
+  },
+  "msgTokensReset": {
+    "message": "Счётчик сброшен"
   }
 }

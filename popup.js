@@ -34,6 +34,12 @@ const ALL_SITES = { origins: ["<all_urls>"] };
     : st.hasHebrew ? t("statusHebrewFound") : t("statusNoHebrew");
   $("translate").disabled = $("toggle").disabled = !st;
 
+  // Токены: текущая страница и итог за сегодня
+  const fmt = n => n.toLocaleString(chrome.i18n.getUILanguage());
+  const stats = await chrome.runtime.sendMessage({ type: "getTokenStats" });
+  const todayTokens = stats ? stats.today.in + stats.today.out : 0;
+  $("tokens").textContent = (st?.active ? t("tokensPage", [fmt(st.pageTokens || 0)]) + " · " : "") + t("tokensToday", [fmt(todayTokens)]);
+
   $("translate").onclick = () => { send({ type: "start" }); window.close(); };
   $("toggle").onclick = () => { send({ type: "toggle" }); window.close(); };
   $("openOptions").onclick = e => { e.preventDefault(); chrome.runtime.openOptionsPage(); };

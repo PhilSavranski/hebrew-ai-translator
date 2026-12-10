@@ -66,7 +66,7 @@
     return new Promise((resolve, reject) =>
       chrome.runtime.sendMessage({ type: "translate", texts }, r => {
         if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
-        r?.ok ? resolve(r.result) : reject(new Error(r?.error || t("errGeneric")));
+        r?.ok ? (pageTokens += r.tokens || 0, resolve(r.result)) : reject(new Error(r?.error || t("errGeneric")));
       })
     );
   }
@@ -111,7 +111,8 @@
     return item.node ? item.node.nodeValue.trim() : item.el.getAttribute(item.attr);
   }
 
-  let inFlight = 0, done = 0, total = 0, lastError = null;
+  let inFlight = 0, done = 0, total = 0, lastError = null, pageTokens = 0;
+  const fmt = n => n.toLocaleString(chrome.i18n.getUILanguage());
   async function translateItems(items) {
     // видимое — первым
     items.sort((a, b) => inViewport(b) - inViewport(a));
@@ -215,7 +216,8 @@
     badge.textContent = showingOriginal
       ? "עב " + t("badgeOriginal")
       : busy ? t("badgeProgress", [String(done), String(total)])
-      : lastError ? `⚠️ ${lastError.slice(0, 80)}` : t("badgeDone");
+      : lastError ? `⚠️ ${lastError.slice(0, 80)}`
+      : t("badgeDone") + " · " + t("tokensShort", [fmt(pageTokens)]);
   }
 
   // ---------- Сообщения ----------
@@ -224,7 +226,7 @@
     else if (msg.type === "toggle") active ? showOriginal(!showingOriginal) : start();
     else if (msg.type === "showOriginal") active && showOriginal(true);
     else if (msg.type === "status") {
-      sendResponse({ active, showingOriginal, hasHebrew: hebrewRatio() > 0.05, done, total, lastError });
+      sendResponse({ active, showingOriginal, hasHebrew: hebrewRatio() > 0.05, done, total, lastError, pageTokens });
     }
   });
 

@@ -166,5 +166,47 @@
   },
   "promptNever": {
     "message": "Never on this site"
+  },
+  "tokensShort": {
+    "message": "$1 tokens"
+  },
+  "tokensPage": {
+    "message": "This page: $1 tokens"
+  },
+  "tokensToday": {
+    "message": "Today: $1 tokens"
+  },
+  "tokensTitle": {
+    "message": "Token usage"
+  },
+  "tokensModel": {
+    "message": "Provider · model"
+  },
+  "tokensIn": {
+    "message": "Input"
+  },
+  "tokensOut": {
+    "message": "Output"
+  },
+  "tokensRequests": {
+    "message": "Requests"
+  },
+  "tokensTotal": {
+    "message": "Total"
+  },
+  "tokensCached": {
+    "message": "from cache, free: $1 fragments"
+  },
+  "tokensSince": {
+    "message": "since $1"
+  },
+  "tokensEmpty": {
+    "message": "No translations yet."
+  },
+  "btnResetTokens": {
+    "message": "Reset counter"
+  },
+  "msgTokensReset": {
+    "message": "Counter reset"
   }
 }
